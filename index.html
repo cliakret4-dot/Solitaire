@@ -47,9 +47,12 @@ var themeWatch=new MutationObserver(paintTheme);themeWatch.observe(document.docu
 </head>
 <body>
 <style>
-#app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+/* MARGE EN HAUT : --mt = minimum sur iPad et iPhone, --mx = supplément choisi dans les réglages (voir topMargin) */
+:root{--pt:calc(max(env(safe-area-inset-top,0px),var(--mt,0px)) + var(--mx,0px))}
+#app{height:100%;display:flex;flex-direction:column;padding:var(--pt) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px 6px;flex:none}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header,#dock{touch-action:none}
 .seg{display:flex;padding:3px;border-radius:14px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}
 .seg button{min-height:44px;padding:0 18px;border-radius:11px;font-weight:600;color:var(--soft)}
 .seg [aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 2px 8px rgba(4,40,50,.2)}
@@ -143,7 +146,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 <section id="stuck" role="status" hidden><b>La partie semble bloquée</b><p>Je ne vois plus de coup utile.</p><div><button id="x-keep">Continuer</button><button id="x-undo">Annuler</button><button class="go" id="x-new">Redistribuer</button></div></section>
 
 <style>
-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100% - 32px);overflow:auto;border:0;border-radius:26px;padding:24px;background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px rgba(0,25,35,.45)}
+dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100% - 32px - 2*var(--pt));overflow:auto;border:0;border-radius:26px;padding:24px;background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px rgba(0,25,35,.45)}
 dialog:focus-visible{outline:none}
 dialog::backdrop{background:rgba(3,30,40,.5)}
 dialog[open]{animation:rise .24s cubic-bezier(.2,.8,.3,1)}
@@ -175,6 +178,7 @@ textarea{width:100%;height:84px;resize:none;border:0;border-radius:14px;padding:
 <h3>Couleur de la table</h3><div class="dots" id="t-table"></div>
 <h3>Dos des cartes</h3><div class="dots" id="t-back"></div>
 <h3>Place de la pioche</h3><div class="pick four" id="t-side"></div>
+<h3>Marge en haut de l'écran</h3><div class="pick" id="t-top"></div><p>À augmenter si le haut du jeu paraît flou ou caché.</p>
 <h3>Sons</h3><div class="pick" id="t-sound"></div>
 <details><summary>Règles du jeu</summary>
 <h3 style="margin-top:4px">Jouer</h3><p>Glisse une carte, ou touche-la : elle part vers le meilleur emplacement. Touche la pioche pour tirer ou distribuer.</p>
@@ -207,7 +211,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const MODES={k:[[1,'1 carte'],[3,'3 cartes']],s:[[1,'1 couleur'],[2,'2 couleurs'],[4,'4 couleurs']]};
 
 /* ---------- Données enregistrées ---------- */
-let DB={v:1,cur:'k',games:{},stats:{},opt:{k:1,s:1},theme:'auto',look:{table:'lagon',back:'corail'},side:'hg',sound:true,days:{k:{},s:{}}};
+let DB={v:1,cur:'k',games:{},stats:{},opt:{k:1,s:1},theme:'auto',look:{table:'lagon',back:'corail'},side:'hg',top:0,sound:true,days:{k:{},s:{}}};
 let G,S;           // partie en cours, et position courante {p,score,moves}
 /* Une carte est un entier : identifiant*2 + 1 si elle est visible */
 const up=v=>v&1,rank=v=>(v>>1)%13,suit=v=>Math.floor((v>>1)/13)%(G.g==='k'?4:G.opt),red=v=>suit(v)&1;
@@ -694,7 +698,24 @@ function target(d){ // emplacement permis que la carte recouvre le plus
   return best>L.w*L.h*.12?to:null;
 }
 B.addEventListener('pointerup',ev=>release(ev,false));B.addEventListener('pointercancel',ev=>release(ev,true));
-document.addEventListener('touchmove',ev=>{if(!ev.target.closest('dialog'))ev.preventDefault()},{passive:false});
+/* Bloquer touchmove uniquement sur la table : l'Apple Pencil en envoie un même pour un simple toucher,
+   et le bloquer sur un bouton annulait son clic. */
+B.addEventListener('touchmove',ev=>ev.preventDefault(),{passive:false});
+/* Filet de sécurité pour le stylet : si le clic n'arrive pas après un toucher sur un bouton, on le déclenche une seule fois. */
+let pen=null,penDone=null;
+const penBtn=ev=>ev.target.closest&&ev.target.closest('button,summary');
+addEventListener('pointerdown',ev=>{if(ev.pointerType==='pen'){const b=penBtn(ev);pen=b&&{b,x:ev.clientX,y:ev.clientY,id:ev.pointerId}}},true);
+addEventListener('pointercancel',ev=>{if(pen&&ev.pointerId===pen.id)pen=null},true);
+addEventListener('pointerup',ev=>{
+  const p=pen;if(!p||ev.pointerId!==p.id)return;pen=null;
+  if(Math.hypot(ev.clientX-p.x,ev.clientY-p.y)>24)return;
+  p.t=setTimeout(()=>{if(!p.b.isConnected||p.b.disabled)return;penDone={b:p.b,at:performance.now()};p.b.click()},90);penDone={wait:p};
+},true);
+addEventListener('click',ev=>{
+  if(!ev.isTrusted||!penDone)return;const b=penBtn(ev);
+  if(penDone.wait){if(b===penDone.wait.b){clearTimeout(penDone.wait.t);penDone=null}}
+  else if(b===penDone.b&&performance.now()-penDone.at<600){ev.preventDefault();ev.stopImmediatePropagation();penDone=null}
+},true);
 document.addEventListener('gesturestart',ev=>ev.preventDefault());
 
 /* ---------- Fenêtres ---------- */
@@ -735,7 +756,13 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
 /* ---------- Apparence, place de la pioche, sons ---------- */
 function swatches(id,set,cur,css,fn){const e=$(id);e.innerHTML=Object.entries(set).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===cur}"><i style="background:${css(v)}"></i>${v[0]}</button>`).join('');
   e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;[...e.children].forEach(c=>c.setAttribute('aria-pressed',c===b));fn(b.dataset.v);paintTheme();save()}}
+function topMargin(){ // app installée ou affichée dans une autre app : la barre d'état de l'iPad recouvre le haut
+  const ios=/iPad|iPhone/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const over=navigator.standalone||matchMedia('(display-mode:standalone)').matches||window.top!==window.self,st=document.documentElement.style;
+  st.setProperty('--mt',ios&&over?'44px':'0px');st.setProperty('--mx',(DB.top||0)+'px');
+}
 function drawLook(){
+  picker('t-top',[[0,'Normale'],[24,'Moyenne'],[48,'Grande'],[80,'Très grande']],DB.top||0,v=>{DB.top=+v;topMargin();save()});
   swatches('t-table',TABLES,DB.look.table,v=>`linear-gradient(160deg,${v[1].slice(0,3)})`,v=>look.table=v);
   swatches('t-back',BACKS,DB.look.back,v=>`linear-gradient(150deg,${v.slice(1)})`,v=>look.back=v);
   picker('t-side',[['hg','En haut à gauche'],['hd','En haut à droite'],['bg','En bas à gauche'],['bd','En bas à droite']],DB.side,v=>{DB.side=v;layout();render();save()});
@@ -800,7 +827,7 @@ function start(d){
   try{const o=d&&d.v===1?d:JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1)DB=Object.assign(DB,o)}catch(e){}
   if(!TABLES[DB.look.table])DB.look.table='lagon';if(!BACKS[DB.look.back])DB.look.back='corail';
   for(const s of['kd','sd'])if(DB.games[s]&&!DB.games[s].done&&!dayOk(DB.games[s]))delete DB.games[s];
-  themeChoice=DB.theme;look=DB.look;paintTheme();load(DB.cur);
+  themeChoice=DB.theme;look=DB.look;paintTheme();topMargin();load(DB.cur);
   let first=true;const kick=boardSize;kick.observe(B);
 }
 const hot=window.claude&&window.claude.hot;
