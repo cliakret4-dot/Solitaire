@@ -48,7 +48,7 @@ var themeWatch=new MutationObserver(paintTheme);themeWatch.observe(document.docu
 <body>
 <style>
 /* MARGE EN HAUT : --mt = minimum sur iPad et iPhone, --mx = supplément choisi dans les réglages (voir topMargin) */
-:root{--pt:calc(max(env(safe-area-inset-top,0px),var(--mt,0px)) + var(--mx,0px))}
+:root{--pt:max(0px,calc(max(env(safe-area-inset-top,0px),var(--mt,0px)) + var(--mx,0px)))}
 #app{height:100%;display:flex;flex-direction:column;padding:var(--pt) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px 6px;flex:none}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -178,12 +178,13 @@ textarea{width:100%;height:84px;resize:none;border:0;border-radius:14px;padding:
 <h3>Couleur de la table</h3><div class="dots" id="t-table"></div>
 <h3>Dos des cartes</h3><div class="dots" id="t-back"></div>
 <h3>Place de la pioche</h3><div class="pick four" id="t-side"></div>
-<h3>Marge en haut de l'écran</h3><div class="pick" id="t-top"></div><p>À augmenter si le haut du jeu paraît flou ou caché.</p>
+<h3>Marge en haut de l'écran</h3><div class="pick four" id="t-top"></div><p>À augmenter si le haut du jeu paraît flou ou caché.</p>
 <h3>Sons</h3><div class="pick" id="t-sound"></div>
 <details><summary>Règles du jeu</summary>
 <h3 style="margin-top:4px">Jouer</h3><p>Glisse une carte, ou touche-la : elle part vers le meilleur emplacement. Touche la pioche pour tirer ou distribuer.</p>
 <h3>Klondike</h3><p>Monte les quatre familles de l'as au roi. Sur la table, les cartes descendent en alternant rouge et noir. Seul un roi va dans une colonne vide.</p>
 <h3>Spider</h3><p>Forme huit suites du roi à l'as dans la même famille : chaque suite complète quitte la table. Une carte se pose sur n'importe quelle carte de valeur juste supérieure (un 6 sur un 7), mais un groupe ne se déplace que s'il est d'une seule famille. Les cartes bloquées sont grisées. Distribuer pose une carte sur chaque colonne, même vide.</p></details>
+<p style="font-size:14px">Version 14</p>
 <div class="row"><button class="go" data-close>Fermer</button></div></dialog>
 <dialog id="d-day" aria-labelledby="c-title"><h2 id="c-title">Donne du jour</h2><p id="c-sum"></p><div class="pick" id="c-game" style="margin-top:12px"></div>
 <div class="month"><button id="c-prev" aria-label="Mois précédent"><svg class="ico" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><span id="c-month"></span><button id="c-next" aria-label="Mois suivant"><svg class="ico" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div>
@@ -757,12 +758,12 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
 function swatches(id,set,cur,css,fn){const e=$(id);e.innerHTML=Object.entries(set).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===cur}"><i style="background:${css(v)}"></i>${v[0]}</button>`).join('');
   e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;[...e.children].forEach(c=>c.setAttribute('aria-pressed',c===b));fn(b.dataset.v);paintTheme();save()}}
 function topMargin(){ // app installée ou affichée dans une autre app : la barre d'état de l'iPad recouvre le haut
-  const ios=/iPad|iPhone/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const phone=/iPhone/.test(navigator.userAgent),pad=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const over=navigator.standalone||matchMedia('(display-mode:standalone)').matches||window.top!==window.self,st=document.documentElement.style;
-  st.setProperty('--mt',ios&&over?'44px':'0px');st.setProperty('--mx',(DB.top||0)+'px');
+  st.setProperty('--mt',pad?(over?'104px':'60px'):phone&&over?'44px':'0px');st.setProperty('--mx',(DB.top||0)+'px');
 }
 function drawLook(){
-  picker('t-top',[[0,'Normale'],[24,'Moyenne'],[48,'Grande'],[80,'Très grande']],DB.top||0,v=>{DB.top=+v;topMargin();save()});
+  picker('t-top',[[-40,'Réduite'],[0,'Normale'],[24,'Grande'],[48,'Très grande'],[80,'Maximale']],DB.top||0,v=>{DB.top=+v;topMargin();save()});
   swatches('t-table',TABLES,DB.look.table,v=>`linear-gradient(160deg,${v[1].slice(0,3)})`,v=>look.table=v);
   swatches('t-back',BACKS,DB.look.back,v=>`linear-gradient(150deg,${v.slice(1)})`,v=>look.back=v);
   picker('t-side',[['hg','En haut à gauche'],['hd','En haut à droite'],['bg','En bas à gauche'],['bd','En bas à droite']],DB.side,v=>{DB.side=v;layout();render();save()});
