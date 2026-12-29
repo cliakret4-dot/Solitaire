@@ -16,6 +16,7 @@
 :root.dark{color-scheme:dark;--a:#12505c;--b:#0b3541;--c:#061d27;--ink:#e6f6f5;--soft:#a9cbd0;--glass:rgba(16,62,74,.62);--edge:rgba(160,225,230,.2);--veil:rgba(20,62,74,.36);--hover:rgba(150,220,228,.18);--slot:rgba(255,255,255,.06);--slotline:rgba(170,225,230,.3);--sheet:#0d323d;--field:#174854;--accent:#ff8370;--card:#eeeae3;--red:#c9262e;--black:#14262e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;top:0;left:0;right:0;bottom:0;height:auto} /* la page ne peut pas glisser sous les doigts sur iPhone */
 body{background:var(--c) linear-gradient(168deg,var(--a),var(--b) 48%,var(--c));color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -224,11 +225,14 @@ box-shadow:calc(var(--d)*.17) calc(var(--d)*.17) 0 #e6d8b8,calc(var(--d)*.34) ca
 <section id="stuck" role="status" hidden><b>La partie semble bloquée</b><p id="x-txt">Je ne vois plus de coup utile.</p><div><button id="x-keep">Continuer</button><button id="x-undo">Annuler</button><button class="go" id="x-new">Redistribuer</button></div></section>
 
 <style>
-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100% - 32px - 2*var(--pt));overflow:auto;border:0;border-radius:26px;padding:24px;background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px rgba(0,25,35,.45)}
+dialog{width:min(520px,calc(100vw - 24px));top:var(--pt);bottom:env(safe-area-inset-bottom,0px);margin:auto;max-height:calc(100% - var(--pt) - env(safe-area-inset-bottom,0px) - 20px);overflow:hidden;border:0;border-radius:26px;padding:0;background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px rgba(0,25,35,.45)}
 dialog:focus-visible{outline:none}
 dialog::backdrop{background:rgba(3,30,40,.5)}
-dialog[open]{animation:rise .24s cubic-bezier(.2,.8,.3,1)}
-@keyframes rise{from{transform:translateY(24px);opacity:0}}
+/* Seul le contenu défile (.dbody) : les boutons du bas restent fixes, jamais dans une zone qui défile */
+dialog[open]{display:flex;flex-direction:column;animation:rise .18s ease-out}
+@keyframes rise{from{opacity:0}}
+.dbody{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px 24px 8px}
+dialog>.dfoot{flex:none;padding:6px 24px 20px}dialog>.dfoot .row{margin-top:10px!important}
 h2{margin:0 0 4px;font-size:28px;line-height:1.1;letter-spacing:-.01em}h3{margin:20px 0 8px;font-size:16px}
 dialog p{margin:6px 0;color:var(--soft)}
 .pick{display:flex;gap:6px;background:var(--field);padding:4px;border-radius:15px}
@@ -251,7 +255,7 @@ textarea{width:100%;height:84px;resize:none;border:0;border-radius:14px;padding:
 #record{color:var(--accent);font-weight:650}
 </style>
 <dialog id="d-new" aria-labelledby="n-title"><h2 id="n-title">Nouvelle partie</h2><p id="n-note"></p><h3 id="n-lab"></h3><div class="pick" id="n-pick"></div><p id="n-help"></p><div class="row"><button id="n-again">Rejouer cette donne</button><button class="go" id="n-go">Distribuer</button></div><div class="row" style="margin-top:10px"><button data-close>Fermer</button></div></dialog>
-<dialog id="d-stats" aria-labelledby="s-title"><h2 id="s-title">Statistiques</h2><div class="pick" id="s-game" role="group" aria-label="Jeu" style="margin-top:16px"></div><h3 id="s-lab"></h3><div class="pick" id="s-pick"></div><div class="trio" id="s-body"></div><div class="row"><button id="s-move">Transférer vers un autre appareil</button><button id="s-reset">Remettre ce mode à zéro</button><button class="go" data-close>Fermer</button></div></dialog>
+<dialog id="d-stats" aria-labelledby="s-title"><h2 id="s-title">Statistiques</h2><div class="pick" id="s-game" role="group" aria-label="Jeu" style="margin-top:16px"></div><h3 id="s-lab"></h3><div class="pick" id="s-pick"></div><div class="trio" id="s-body"></div><div class="row" style="margin-bottom:8px"><button id="s-move">Transférer vers un autre appareil</button><button id="s-reset">Remettre ce mode à zéro</button></div><p></p><div class="row"><button class="go" data-close>Fermer</button></div></dialog>
 <dialog id="d-set" aria-labelledby="t-title"><h2 id="t-title">Réglages et règles</h2><h3>Style de dessin</h3><div class="dots" id="t-style"></div><h3>Thème</h3><div class="pick" id="t-pick"></div>
 <h3>Couleur de la table</h3><div class="dots" id="t-table"></div>
 <h3>Dos des cartes et des tuiles</h3><div class="dots" id="t-back"></div>
@@ -264,7 +268,7 @@ textarea{width:100%;height:84px;resize:none;border:0;border-radius:14px;padding:
 <h3>Klondike</h3><p>Monte les quatre familles de l'as au roi. Sur la table, les cartes descendent en alternant rouge et noir. Seul un roi va dans une colonne vide.</p>
 <h3>Spider</h3><p>Forme huit suites du roi à l'as dans la même famille : chaque suite complète quitte la table. Une carte se pose sur n'importe quelle carte de valeur juste supérieure (un 6 sur un 7), mais un groupe ne se déplace que s'il est d'une seule famille. Les cartes bloquées sont grisées. Distribuer pose une carte sur chaque colonne, même vide.</p>
 <h3>Mahjong</h3><p>Retire toutes les tuiles, deux par deux. Touche deux tuiles identiques et libres : rien au-dessus, et le côté gauche ou droit dégagé. Les quatre fleurs vont ensemble même si leurs dessins diffèrent, et les quatre saisons aussi : elles partagent la même couleur de fond. Enchaîner les paires en moins de 8 secondes donne un bonus. S'il n'y a plus de paire, Mélanger redistribue les tuiles restantes contre 30 points.</p></details>
-<p style="font-size:14px">Version 18</p>
+<p style="font-size:14px">Version 19</p>
 <div class="row"><button class="go" data-close>Fermer</button></div></dialog>
 <dialog id="d-day" aria-labelledby="c-title"><h2 id="c-title">Donne du jour</h2><p id="c-sum"></p><div class="pick" id="c-game" style="margin-top:12px"></div>
 <div class="month"><button id="c-prev" aria-label="Mois précédent"><svg class="ico" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><span id="c-month"></span><button id="c-next" aria-label="Mois suivant"><svg class="ico" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div>
@@ -969,14 +973,15 @@ function openNew(){
   picker('n-pick',MODES[G.g],choice,v=>{choice=+v;help()});help();
   $('n-again').disabled=!G.hist.length;$('n-again').hidden=!G.hist.length;$('d-new').showModal();
 }
-let sm='k1',sure=false;
+let sm='k1',sure=false,sureAt=0;
 function statGame(g){sm=g+(G.g===g?G.opt:DB.opt[g]);$('s-lab').textContent=MODELAB[g];picker('s-pick',MODES[g].map(([n,t])=>[g+n,t]),sm,v=>{sm=v;drawStats()});drawStats()}
 function openStats(){picker('s-game',GAMES,G.g,statGame);statGame(G.g);$('d-stats').showModal()}
 function drawStats(){sure=false;$('s-reset').textContent='Remettre ce mode à zéro';const s=stat(sm),z=(v,f=x=>x)=>s.w?f(v):'–';
   $('s-body').innerHTML=[[s.p,'Parties jouées'],[s.w,'Gagnées'],[s.p?Math.round(100*s.w/s.p)+' %':'–','Réussite'],[z(s.t,fmt),'Meilleur temps'],[z(s.m),'Moins de coups'],[z(s.s),'Meilleur score'],[s.cur,'Série en cours'],[s.best,'Meilleure série']].filter(x=>sm[0]!=='m'||x[1]!=='Moins de coups').map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('')}
-$('s-reset').onclick=()=>{if(!sure){sure=true;$('s-reset').textContent='Toucher encore pour confirmer';return}delete DB.stats[sm];if(!G.day&&sm===G.g+G.opt&&G.counted&&!G.done)stat().p=1;drawStats();save()};
+$('s-reset').onclick=()=>{if(sure&&performance.now()-sureAt<700)return; // double toucher involontaire
+  if(!sure){sure=true;sureAt=performance.now();$('s-reset').textContent='Toucher encore pour confirmer';return}delete DB.stats[sm];if(!G.day&&sm===G.g+G.opt&&G.counted&&!G.done)stat().p=1;drawStats();save()};
 $('b-stats').onclick=openStats;
-$('b-set').onclick=()=>{picker('t-pick',[['auto','Automatique'],['light','Clair'],['dark','Sombre']],DB.theme,v=>{DB.theme=themeChoice=v;paintTheme();save()});drawLook();$('d-set').showModal()};
+$('b-set').onclick=()=>{picker('t-pick',[['auto','Auto'],['light','Clair'],['dark','Sombre']],DB.theme,v=>{DB.theme=themeChoice=v;paintTheme();save()});drawLook();$('d-set').showModal()};
 $('b-new').onclick=openNew;$('b-undo').onclick=undo;$('b-redo').onclick=redo;$('b-hint').onclick=showHint;$('b-auto').onclick=auto;
 $('n-go').onclick=()=>{$('d-new').close();fresh(choice)};$('n-again').onclick=()=>{$('d-new').close();again()};
 $('w-go').onclick=()=>{$('d-win').close();fresh(G.day?DB.opt[G.g]:G.opt)};$('w-stats').onclick=()=>G.day?openDay():openStats(); // s'ouvre par-dessus, la fenêtre de fin reste là
@@ -1070,6 +1075,17 @@ $('m-in').oninput=()=>{const v=$('m-in').value.trim();incoming=v?readCode(v):nul
   else $('m-msg').textContent=v?'Ce code est incomplet ou incorrect.':''};
 $('m-go').onclick=()=>{if(!incoming)return;DB.stats=incoming.s;for(const g of['k','s','m'])DB.days[g]=Object.assign({},incoming.d[g],DB.days[g]);
   saveNow();incoming=null;$('d-move').close();if($('d-stats').open)drawStats();toast('Statistiques importées.')};
+
+/* ---------- Fenêtres : contenu qui défile d'un côté, boutons fixes de l'autre ---------- */
+document.querySelectorAll('dialog').forEach(d=>{
+  const foot=document.createElement('div'),body=document.createElement('div');foot.className='dfoot';body.className='dbody';
+  while(d.lastElementChild&&d.lastElementChild.classList.contains('row'))foot.prepend(d.lastElementChild);
+  body.append(...d.childNodes);d.append(body,foot);
+});
+/* iPhone : si le système a décalé la page (clavier, barre d'état), on la remet en place pour que le toucher tombe juste */
+const unshift=()=>{if((scrollX||scrollY)&&!/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName))scrollTo(0,0)};
+addEventListener('scroll',unshift);addEventListener('focusout',()=>setTimeout(()=>scrollTo(0,0),60));
+if(window.visualViewport)['resize','scroll'].forEach(n=>visualViewport.addEventListener(n,()=>setTimeout(unshift,60)));
 
 /* ---------- Horloge, reprise, démarrage ---------- */
 setInterval(()=>{if(G&&G.counted&&G.hist.length&&!G.done&&!document.hidden&&!document.querySelector('dialog[open]')){G.t++;$('time').textContent=fmt(G.t);if(G.t%10===0)save()}},1000);
