@@ -268,7 +268,7 @@ textarea{width:100%;height:84px;resize:none;border:0;border-radius:14px;padding:
 <h3>Klondike</h3><p>Monte les quatre familles de l'as au roi. Sur la table, les cartes descendent en alternant rouge et noir. Seul un roi va dans une colonne vide.</p>
 <h3>Spider</h3><p>Forme huit suites du roi à l'as dans la même famille : chaque suite complète quitte la table. Une carte se pose sur n'importe quelle carte de valeur juste supérieure (un 6 sur un 7), mais un groupe ne se déplace que s'il est d'une seule famille. Les cartes bloquées sont grisées. Distribuer pose une carte sur chaque colonne, même vide.</p>
 <h3>Mahjong</h3><p>Retire toutes les tuiles, deux par deux. Touche deux tuiles identiques et libres : rien au-dessus, et le côté gauche ou droit dégagé. Les quatre fleurs vont ensemble même si leurs dessins diffèrent, et les quatre saisons aussi : elles partagent la même couleur de fond. Enchaîner les paires en moins de 8 secondes donne un bonus. S'il n'y a plus de paire, Mélanger redistribue les tuiles restantes contre 30 points.</p></details>
-<p style="font-size:14px">Version 20</p>
+<p style="font-size:14px">Version 21</p>
 <div class="row"><button class="go" data-close>Fermer</button></div></dialog>
 <dialog id="d-day" aria-labelledby="c-title"><h2 id="c-title">Donne du jour</h2><p id="c-sum"></p><div class="pick" id="c-game" style="margin-top:12px"></div>
 <div class="month"><button id="c-prev" aria-label="Mois précédent"><svg class="ico" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><span id="c-month"></span><button id="c-next" aria-label="Mois suivant"><svg class="ico" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div>
@@ -864,7 +864,7 @@ function renderM(o){
   pickM(-1);
   BOARDS[G.opt].t.forEach(([x,y,z],i)=>{const e=els[i],k=S.a[i],X=L.x0+x*L.w/2-z*L.d,Y=L.y0+y*L.h/2-z*L.d;
     e._xy=[X,Y];e.style.transform=`translate(${X}px,${Y}px)`;
-    if(!(e._out&&k<0))e.style.zIndex=z*1000+y*30+x;
+    if(!(e._out&&k<0))e.style.zIndex=z*1000+x*20+y; // l'épaisseur part vers la droite et le bas : la voisine de droite passe toujours devant, même décalée d'une demi-rangée
     if(k>=0){const was=e._k,back=e.style.visibility==='hidden'||e._out;
       if(e._out){e._out=null;e.getAnimations().forEach(a=>a.cancel())}
       e.style.visibility='visible';
