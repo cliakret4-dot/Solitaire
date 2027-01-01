@@ -1,3 +1,0 @@
-Bruits d'ambiance : enregistrements reunis par le projet Moodist (github.com/remvze/moodist), sous licence Pixabay Content License ou CC0, retouches pour tourner en boucle.
-Morceaux lo-fi : composes et fabriques pour ce logiciel.
-Radios en direct : laut.fm (station lofi) et Code Radio (freeCodeCamp).
